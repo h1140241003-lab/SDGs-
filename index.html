@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDGs性別平權</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", sans-serif;
+      background: linear-gradient(to bottom, #c6e2ff 0%, #fef9e7 100%);
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+    header {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      color: #333;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      color: #333;
+      font-size: 20px;
+    }
+    .village-ground {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 40%;
+      background: linear-gradient(to top, #a7d28d, #d0f0b7);
+      border-top: 4px solid #8bb174;
+    }
+
+    /* 茅草屋 */
+    .hut {
+      width: 80px;
+      height: 80px;
+      background-color: #deb887;
+      border: 3px solid #a6763b;
+      border-radius: 8px;
+      position: absolute;
+      cursor: pointer;
+      transition: transform 0.2s, background-color 0.2s, opacity 0.5s;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+    }
+    .hut:hover {
+      transform: scale(1.1);
+      background-color: #f1c27d;
+    }
+    .hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 問題彈窗 */
+    #questionBox {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      width: 300px;
+      display: none;
+      text-align: center;
+    }
+    #questionBox button {
+      display: block;
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border: none;
+      background-color: #e48;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #questionBox button:hover {
+      background-color: #c26;
+    }
+
+    /* 結算畫面 */
+    #endScreen {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      color: #fff;
+      text-align: center;
+      padding-top: 20%;
+      font-size: 24px;
+    }
+    #endScreen button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background-color: #ff6699;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>SDGs性別平權</header>
+  <div id="score">答對題數：0</div>
+  <div class="village-ground"></div>
+
+  <!-- 茅草屋位置 -->
+  <div class="hut" style="top: 55%; left: 15%;" onclick="askQuestion(0)"></div>
+  <div class="hut" style="top: 45%; left: 35%;" onclick="askQuestion(1)"></div>
+  <div class="hut" style="top: 60%; left: 55%;" onclick="askQuestion(2)"></div>
+  <div class="hut" style="top: 40%; left: 70%;" onclick="askQuestion(3)"></div>
+  <div class="hut" style="top: 65%; left: 80%;" onclick="askQuestion(4)"></div>
+  <div class="hut" style="top: 62%; left: 30%;" onclick="askQuestion(5)"></div>
+  <div class="hut" style="top: 38%; left: 20%;" onclick="askQuestion(6)"></div>
+  <div class="hut" style="top: 48%; left: 60%;" onclick="askQuestion(7)"></div>
+  <div class="hut" style="top: 70%; left: 25%;" onclick="askQuestion(8)"></div>
+  <div class="hut" style="top: 50%; left: 50%;" onclick="askQuestion(9)"></div>
+
+  <!-- 題目彈窗 -->
+  <div id="questionBox">
+    <div id="questionText"></div>
+    <button onclick="answer(0)"></button>
+    <button onclick="answer(1)"></button>
+    <button onclick="answer(2)"></button>
+  </div>
+
+  <!-- 結束畫面 -->
+  <div id="endScreen">
+    <div id="endMessage"></div>
+    <button id="restartBtn" onclick="location.reload()">重新挑戰</button>
+    <button id="nextLevelBtn" onclick="location.href='level2.html'">前往下一關</button>
+  </div>
+
+  <script>
+    const questions = [
+      { q: "男女在教育機會上應該如何？", options: ["男生優先", "女生優先", "平等機會"], correct: 2 },
+      { q: "下列哪一項符合性別平權？", options: ["只有男生能當領導", "人人都有領導潛力", "女生不適合理工"], correct: 1 },
+      { q: "職場上女性與男性應：", options: ["同工同酬", "男生薪水應該高一點", "女生只適合輕鬆工作"], correct: 0 },
+      { q: "性別刻板印象會造成：", options: ["更多機會", "限制個人發展", "性別平等"], correct: 1 },
+      { q: "誰應該負擔家庭照顧責任？", options: ["只有女性", "只有男性", "雙方共同分擔"], correct: 2 },
+      { q: "學校的制服政策應該：", options: ["允許自由選擇樣式", "女生只能穿裙子", "男生不能留長髮"], correct: 0 },
+      { q: "性別平權是：", options: ["只幫助女生", "幫助所有性別獲得公平對待", "讓女生比男生優先"], correct: 1 },
+      { q: "下列哪個行為符合性別平權？", options: ["尊重每個人的選擇", "取笑性別表現不同的人", "限制女生學理工"], correct: 0 },
+      { q: "在運動隊中，應該如何安排性別角色？", options: ["依興趣與能力分配", "男生當隊長", "女生只能啦啦隊"], correct: 0 },
+      { q: "性別平權的主要目的是：", options: ["消除性別歧視", "強調性別差異", "只有政府負責"], correct: 0 },
+    ];
+
+    let score = 0;
+    let answered = [];
+
+    function askQuestion(index) {
+      if (answered.includes(index)) {
+        alert("這間茅草屋已經答過題了！");
+        return;
+      }
+      const q = questions[index];
+      const box = document.getElementById("questionBox");
+      document.getElementById("questionText").innerText = q.q;
+      const btns = box.querySelectorAll("button");
+      btns[0].innerText = q.options[0];
+      btns[1].innerText = q.options[1];
+      btns[2].innerText = q.options[2];
+      box.style.display = "block";
+      box.setAttribute("data-index", index);
+    }
+
+    function answer(choice) {
+      const box = document.getElementById("questionBox");
+      const index = parseInt(box.getAttribute("data-index"));
+      const correct = questions[index].correct;
+      const huts = document.querySelectorAll(".hut");
+      if (choice === correct) {
+        score++;
+        alert("答對了！");
+        // 答對後讓茅草屋淡出消失
+        huts[index].classList.add("hidden");
+        setTimeout(() => huts[index].style.display = "none", 600);
+      } else {
+        alert("答錯了！");
+      }
+      answered.push(index);
+      document.getElementById("score").innerText = "答對題數：" + score;
+      box.style.display = "none";
+
+      if (answered.length === questions.length) {
+        endGame();
+      }
+    }
+
+    function endGame() {
+      const end = document.getElementById("endScreen");
+      const msg = document.getElementById("endMessage");
+      const restartBtn = document.getElementById("restartBtn");
+      const nextBtn = document.getElementById("nextLevelBtn");
+      end.style.display = "block";
+      if (score >= 8) {
+        msg.innerText = "太棒了！你答對了 " + score + " 題，成功推動性別平權！";
+        restartBtn.style.display = "none";
+        nextBtn.style.display = "inline-block";
+      } else {
+        msg.innerText = "你只答對了 " + score + " 題，還需要再努力！";
+        restartBtn.style.display = "inline-block";
+        nextBtn.style.display = "none";
+      }
+    }
+  </script>
+</body>
+</html>

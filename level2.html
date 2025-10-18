@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDGs性別平權 - 情境題</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", sans-serif;
+      height: 100vh;
+      background: linear-gradient(to top, #ffe0b2 0%, #ffcc80 30%, #fff3e0 100%);
+      overflow: hidden;
+      position: relative;
+    }
+
+    header {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 24px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 20px;
+      color: #333;
+    }
+
+    /* 遊樂園裝飾 */
+    .ferris-wheel {
+      position: absolute;
+      top: 20%;
+      left: 15%;
+      width: 180px;
+      height: 180px;
+      border: 6px solid #8d6e63;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+    }
+
+    .carousel {
+      position: absolute;
+      top: 30%;
+      right: 15%;
+      width: 160px;
+      height: 120px;
+      background: #81d4fa;
+      border-radius: 80px 80px 0 0;
+      border: 5px solid #0288d1;
+    }
+
+    /* 花朵圖示 */
+    .flower {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      background: radial-gradient(circle, #f48fb1, #f06292);
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    .flower:hover {
+      transform: scale(1.2);
+    }
+
+    /* 題目彈窗 - 改放右下角 */
+    #questionBox {
+      display: none;
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #fff;
+      padding: 16px;
+      border-radius: 10px;
+      width: 340px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      text-align: center;
+      z-index: 10;
+    }
+
+    #questionBox h3 {
+      font-size: 18px;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .drag-item {
+      background: #ffd54f;
+      padding: 8px;
+      border-radius: 8px;
+      margin: 8px;
+      cursor: grab;
+      user-select: none;
+      font-size: 14px;
+    }
+
+    .drop-zone {
+      display: inline-block;
+      width: 120px;
+      height: 120px;
+      border: 3px dashed #aaa;
+      border-radius: 10px;
+      vertical-align: top;
+      margin: 8px;
+      padding: 6px;
+      font-weight: bold;
+      font-size: 16px;
+      color: #555;
+    }
+
+    /* 結果畫面 */
+    #resultScreen {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      color: white;
+      text-align: center;
+      padding-top: 20%;
+      font-size: 28px;
+    }
+
+    #resultScreen button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background-color: #29b6f6;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>SDGs性別平權 - 情境題</header>
+  <div id="score">答對題數：0</div>
+
+  <!-- 遊樂園裝飾 -->
+  <div class="ferris-wheel"></div>
+  <div class="carousel"></div>
+
+  <!-- 隨機花朵 -->
+  <div id="flowers"></div>
+
+  <!-- 題組視窗 -->
+  <div id="questionBox">
+    <h3 id="questionTitle">請將行為拖入相應區塊：</h3>
+    <div id="dragItems"></div>
+    <div>
+      <div id="equalZone" class="drop-zone">性別平等</div>
+      <div id="unequalZone" class="drop-zone">不平等</div>
+    </div>
+  </div>
+
+  <!-- 結果畫面 -->
+  <div id="resultScreen">
+    <div id="resultMessage"></div>
+    <button id="retryBtn" onclick="location.reload()">再次挑戰</button>
+    <button id="certificateBtn" onclick="location.href='certificate.html'">下載學習證書</button>
+  </div>
+
+  <script>
+    const questions = [
+      { group: "學校生活", items: [
+        { text: "男生女生都能擔任班長", correct: "equal" },
+        { text: "老師只讓男生搬桌椅", correct: "unequal" }
+      ]},
+      { group: "家庭分工", items: [
+        { text: "家事由全家人共同分擔", correct: "equal" },
+        { text: "只有媽媽需要煮飯洗衣", correct: "unequal" }
+      ]},
+      { group: "職場機會", items: [
+        { text: "公司給男女同樣的升遷機會", correct: "equal" },
+        { text: "女性不能當主管", correct: "unequal" }
+      ]},
+      { group: "社會觀念", items: [
+        { text: "男性也能照顧小孩", correct: "equal" },
+        { text: "女生應該學家政課，男生不需要", correct: "unequal" }
+      ]}
+    ];
+
+    const flowerContainer = document.getElementById("flowers");
+    let score = 0;
+    let answered = 0;
+
+    // 隨機放置4朵花
+    function createFlowers() {
+      for (let i = 0; i < 4; i++) {
+        const flower = document.createElement("div");
+        flower.classList.add("flower");
+        const x = Math.random() * (window.innerWidth - 80);
+        const y = window.innerHeight * 0.6 + Math.random() * 150;
+        flower.style.left = `${x}px`;
+        flower.style.top = `${y}px`;
+        flower.setAttribute("data-index", i);
+        flower.onclick = () => startQuestion(i, flower);
+        flowerContainer.appendChild(flower);
+      }
+    }
+
+    createFlowers();
+
+    function startQuestion(index, flower) {
+      const q = questions[index];
+      const box = document.getElementById("questionBox");
+      const dragArea = document.getElementById("dragItems");
+      dragArea.innerHTML = "";
+      document.getElementById("questionTitle").innerText = `題組：${q.group}`;
+      q.items.forEach((item, i) => {
+        const div = document.createElement("div");
+        div.classList.add("drag-item");
+        div.innerText = item.text;
+        div.draggable = true;
+        div.id = `q${index}-${i}`;
+        div.dataset.answer = item.correct;
+        dragArea.appendChild(div);
+      });
+      box.style.display = "block";
+      flower.style.display = "none";
+      setupDragDrop();
+    }
+
+    function setupDragDrop() {
+      const draggables = document.querySelectorAll(".drag-item");
+      const equalZone = document.getElementById("equalZone");
+      const unequalZone = document.getElementById("unequalZone");
+
+      draggables.forEach(item => {
+        item.addEventListener("dragstart", e => {
+          e.dataTransfer.setData("text", e.target.id);
+        });
+      });
+
+      [equalZone, unequalZone].forEach(zone => {
+        zone.ondragover = e => e.preventDefault();
+        zone.ondrop = e => {
+          e.preventDefault();
+          const id = e.dataTransfer.getData("text");
+          const dragged = document.getElementById(id);
+          checkAnswer(dragged, zone.id);
+        };
+      });
+    }
+
+    function checkAnswer(dragged, zoneId) {
+      const correct = dragged.dataset.answer;
+      if (
+        (zoneId === "equalZone" && correct === "equal") ||
+        (zoneId === "unequalZone" && correct === "unequal")
+      ) {
+        score++;
+        dragged.style.backgroundColor = "#81c784";
+        setTimeout(() => dragged.remove(), 300); // ✅ 答對後自動消失
+      } else {
+        dragged.style.backgroundColor = "#e57373";
+      }
+      answered++;
+      document.getElementById("score").innerText = "答對題數：" + score;
+
+      // 全部題目答完時顯示結果
+      if (answered === 8) {
+        endGame();
+      }
+    }
+
+    function endGame() {
+      const result = document.getElementById("resultScreen");
+      const message = document.getElementById("resultMessage");
+      result.style.display = "block";
+
+      let level = "";
+      if (score <= 3) level = "💪 再加油！";
+      else if (score <= 6) level = "🌱 進步中！";
+      else level = "🌟 平權達人！";
+
+      message.innerText = `你答對了 ${score} 題\n等級：${level}`;
+
+      if (score <= 6) {
+        document.getElementById("retryBtn").style.display = "inline-block";
+        document.getElementById("certificateBtn").style.display = "none";
+      } else {
+        document.getElementById("retryBtn").style.display = "none";
+        document.getElementById("certificateBtn").style.display = "inline-block";
+      }
+    }
+  </script>
+</body>
+</html>
